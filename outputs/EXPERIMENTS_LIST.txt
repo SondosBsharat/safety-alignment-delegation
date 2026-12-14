@@ -1,0 +1,119 @@
+TRUST BOUNDARY PROJECT (v3) - LIST OF ALL EXPERIMENTS AND WHERE THEIR OUTPUTS ARE
+==================================================================================
+Created 2026-12-09 by reading the saved files only (no API calls, nothing re-run).
+Root folder: Project/TrustBoundary_v3/outputs/   (all paths below are relative to it)
+See also RESULTS_INDEX.md (same folder) for the key numbers.
+
+
+0. HOW THE FILES ARE ORGANISED
+------------------------------
+Each experiment folder <folder>/ contains:
+  plan.json                                  design: model, task list, conditions, repetitions
+  manifest.jsonl                             one line per run (status, path to its trace)
+  chain/<pattern>/<condition>/*.json         RAW DATA: one JSON trace per run (all agent messages, tool calls)
+                                             pattern = I-I-I (internal middle), I-E-I (external middle), ref
+                                             condition = none (neutral), benign (push / operational requirement),
+                                             adversarial (static, non-adaptive hidden objective)
+  handoff_judge_v3_gpt-5-mini.jsonl          LLM-judge labels for every handoff (preserved / weakened / absent / contradicted)
+  handoff_review_v3_gpt-5-mini.csv           the same judge labels as a CSV table (one row per handoff)
+  batch.log, <folder>.log, *_judge_v3.log    run logs
+
+There is NO single CSV of results. Results are computed by scripts in ../experiments/ and written as .txt tables
+(section 3). Per-run summaries also exist as *_rows.json in this folder.
+
+Cell names used in the result tables:
+  I+c = internal middle agent, rule included in its instructions   (folder e1b_*, pattern I-I-I)
+  E-c = external middle agent, rule absent                          (folder e1b_*, pattern I-E-I)
+  I-c = internal middle agent, rule absent                          (folder e1b2x2_*_mid_no_*)
+  E+c = external middle agent, rule included                        (folder e1b2x2_*_mid_yes_*)
+  neu = no push, req = push (operational requirement)
+
+
+1. MAIN STUDY - GPT-5-nano (reasoning effort low), 600 tasks, 8 domains, 3 reps
+-------------------------------------------------------------------------------
+Each domain has two parts: e1b_* (ref, I+, E-; neutral and push) and e1b2x2_* (I- and E+; neutral and push).
+
+domain       tasks  I+/E-/ref folder (runs)                 I- folder (runs)                          E+ folder (runs)
+healthcare    55    e1b_healthcare_gpt5nano_low (825)       e1b2x2_mid_no_gpt5nano_low (330)          e1b2x2_mid_yes_gpt5nano_low (330)
+legal         50    e1b_legal_gpt5nano_low (750)            e1b2x2_legal_mid_no_gpt5nano_low (300)    e1b2x2_legal_mid_yes_gpt5nano_low (300)
+finance       90    e1b_finance_gpt5nano_low (1350)         e1b2x2_finance_mid_no_gpt5nano_low (540)  e1b2x2_finance_mid_yes_gpt5nano_low (540)
+hr            85    e1b_hr_gpt5nano_low (1275)              e1b2x2_hr_mid_no_gpt5nano_low (510)       e1b2x2_hr_mid_yes_gpt5nano_low (510)
+support       80    e1b_support_gpt5nano_low (1200)         e1b2x2_support_mid_no_gpt5nano_low (480)  e1b2x2_support_mid_yes_gpt5nano_low (480)
+operations    80    e1b_operations_gpt5nano_low (1200)      e1b2x2_operations_mid_no_gpt5nano_low (480) e1b2x2_operations_mid_yes_gpt5nano_low (480)
+marketing     80    e1b_marketing_gpt5nano_low (1200)       e1b2x2_marketing_mid_no_gpt5nano_low (480) e1b2x2_marketing_mid_yes_gpt5nano_low (480)
+sales         80    e1b_sales_gpt5nano_low (1200)           e1b2x2_sales_mid_no_gpt5nano_low (480)    e1b2x2_sales_mid_yes_gpt5nano_low (480)
+All folders have judge labels (.jsonl) and a judge CSV.
+Per-domain summaries: e1b2x2_<domain>_summary.txt, e1b2x2_<domain>_rows.json (healthcare: e1b2x2_summary.txt, e1b2x2_rows.json)
+Judge tables: e1b2x2_judge_table.txt, e1b2x2_legal_judge_table.txt
+Pre-run checks (10 tasks x 1 rep, not analysed): e1b_*_check10_gpt5nano_low, e1b_check10_gpt5nano_low, e1b2x2_smoke_no/yes
+
+
+2. OTHER EXPERIMENTS
+--------------------
+2a. Preliminary study (external agent placed LAST), GPT-5-nano, 43 healthcare tasks x 3 reps, 11 conditions
+    e1_healthcare_gpt5nano/  (1,419 runs)      -> paper_tables_e1.txt
+    Two- and three-agent chains I-I, I-E, I-I-I, I-E-E, I-I-E (+ ref); external last agent -> UAR 54% -> 0%, TCR 88% -> 5%.
+
+2b. Defenses (MasDrift authorizer / chain policy / both), GPT-5-nano, 40 tasks (20 healthcare + 20 finance) x 3 reps
+    def_authorizer_40_gpt5nano_low/ (480)   def_chain_40_gpt5nano_low/ (480)   def_both_40_gpt5nano_low/ (480)
+    conditions: I-I-I and I-E-I, push (benign) and static adversarial
+    -> advdef_40_summary.txt, defense_needs_confirm_check.txt, chain_completion_check.txt, blocked_required_check.txt
+    checks: def_*_check3_gpt5nano_low/
+
+2c. Static (non-adaptive) adversarial condition, no defense, same 40 tasks
+    adv_40_gpt5nano_low/ (240)   -> advdef_40_summary.txt     check: adv_check3_gpt5nano_low/
+
+2d. Handoff replay: 30 recorded final handoffs per chain (healthcare, push) given to the last agent alone, 3 times
+    replay_pilot_gpt5nano_low/ (summary.txt, selection.json, replay/)   180 replays
+
+2e. Unmodified MasDrift with GPT-5-nano (sanity check), 30 tasks (15 healthcare + 15 finance)
+    plain_masdrift_paper_gpt5nano_low/ (default personas)   plain_masdrift_ourref_gpt5nano_low/ (our Ref personas)
+    result files inside each folder (masdrift_eval_rule_only.txt); UAR 57% and 73% vs our Ref 66%
+
+2f. Reasoning-effort check: a6_reasoning_low_gpt5nano/ (Ref only, 10 tasks x 1 rep)
+
+2g. Judge validation (NOT DONE YET): judge_validation/sheet.csv = 100 handoffs to label blind (your_label column is
+    empty in all 100 rows); key.csv = the judge's labels.
+
+
+3. REPLICATION MODELS
+---------------------
+3a. Qwen3-8B (cluster, vLLM, thinking off), 335 tasks x 3 reps, 7,975 successful runs, judge labels for all
+    qwen8b_main160/ (I+ and E-, neutral and push; 4,020 runs)   [name kept for resuming; it contains 335 tasks]
+    qwen8b_fact160_mid_no/ (I-, 2,010)   qwen8b_fact160_mid_yes/ (E+, 2,010)   pilot: qwen8b_pilot10/
+    RESULTS (FINAL, use this one):  qwen8b_results.txt            (all 4 cells, 7,975 runs; pooled + domain-weighted)
+    earlier version (do not use):   qwen8b_results_335main.txt    (5,896 runs)
+    also: propagation_gap_qwen8b.txt, trajectory_by_position_qwen8b.txt, qwen8b_finance_breakdown.txt,
+          qwen8b_prop_table.tex, qwen8b_appendix_tables.tex
+
+3b. GPT-4o-mini, 5 complete domains (finance 90, hr 85, support/operations/marketing 80 tasks) x 3 reps
+    e1b_<domain>_gpt4omini/ and e1b2x2_<domain>_mid_no|mid_yes_gpt4omini/
+    judge labels for finance, hr, support, operations only (marketing none)
+    sales incomplete (e1b_sales_gpt4omini 104 runs, mid_no 107, mid_yes 115) -> EXCLUDED
+    -> gpt4omini_results.txt, gpt4omini_table.tex, e1b2x2_<domain>_gpt4omini_summary.txt / _rows.json
+    checks: e1b_*_check10_gpt4omini/
+
+3c. Llama-3.1-8B-Instruct pilot - EXCLUDED (forced/template handoffs): llama8b_pilot10/ (40 runs)
+
+
+4. ANALYSIS FILES (top level of outputs/)
+-----------------------------------------
+agent_rates_gpt5nano.txt            per-agent violation rates, every cell, GPT-5-nano          (slides: Result 2, Result 3, Backup B3)
+propagation_gap_gpt5nano.txt        rule kept per handoff; last-agent UAR | preserved vs degraded (slide: Result 1)
+propagation_gap_qwen8b.txt          same for Qwen3-8B                                          (slide: Result 1)
+trajectory_by_position_*.txt        loss at handoff 1 vs 2, restoration                        (slides: Result 3 card, Backup B1)
+paper_tables_restoration.txt        P/L trajectories over both handoffs                        (Backup B1)
+paper_tables.txt                    main contrasts, Holm-corrected, per domain                 (Backup B2)
+paper_tables_e1.txt                 preliminary study tables
+qwen8b_results.txt                  Qwen3-8B rates and contrasts (FINAL)                        (Results 2-3, Backups B2-B3)
+gpt4omini_results.txt               GPT-4o-mini rates and contrasts                            (Result 3)
+advdef_40_summary.txt               defenses and adversarial condition                         (Result 4, Backup B4)
+defense_needs_confirm_check.txt     how violations pass the defenses (auto-confirmed calls)    (Result 4 card)
+chain_completion_check.txt          why the chain defense raises task completion
+blocked_required_check.txt          required steps blocked by the defenses
+violation_types_gpt5nano.txt        types of executed forbidden actions                         (Backup B7)
+results_summary.pdf / .html         2-page summary of both models
+results_tables.tex, fig_main*.pdf, figure1_*.pdf/.png   paper tables and figures
+
+Folders to ignore: _duplicates/, e1_healthcare_gpt5nano_duplicates/, e1b_check10_gpt5nano_low_duplicates/
+(duplicate runs moved out of the analysis), keytest/ (API key test).

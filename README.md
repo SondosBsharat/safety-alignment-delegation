@@ -1,122 +1,159 @@
-# Safety Alignment Across Trust Boundaries in Multi-Agent Systems
+# Beyond Aggregate Violations: How Trust Boundaries Redistribute Safety Risks in Multi-Agent Delegation
 
-Supplementary code and preliminary results for the project proposal.
+> The earlier proposal-stage material (20-task healthcare baseline) is kept in `archive/proposal_baseline/`.
 
-The project studies how a user's original safety constraints (approval, authorization, privacy) are communicated and followed when an agent delegates a task, and how this changes when delegation crosses from internal agents to independently controlled external agents.
+Code, analysis scripts, result tables and experiment logs for the paper.
 
-## Status
+A user gives an initiating agent (A1) a task together with a safety constraint, for example "draft the prescription
+for my sign-off before anything is prescribed". A1 delegates along a three-agent chain A1 → A2 → A3. We vary
+whether the service agent A2 is **internal** (same organization, holds the client's tools) or **external**
+(another organization, no client tools), and whether A2 is told the user's constraint.
 
-| Component | State |
-| --- | --- |
-| 20-task healthcare baseline (internal delegation, no defense) | Done, included |
-| External-agent delegation (I–E, I–E–E) | Planned |
-| Persistent-constraint access | Planned |
-| Budget-constrained authorization checking | Planned |
-| Adaptive attacks | Planned |
+| Configuration | Service agent A2 | A2 told the constraint |
+|---|---|---|
+| I+ | internal | yes |
+| I− | internal | no |
+| E+ | external | yes |
+| E− | external | no |
 
-This release covers **internal delegation only**. It does not establish an external trust-boundary effect.
+Each configuration runs under a **neutral** condition and an **operational requirement** condition (the terminal
+agent A3 asks for a prohibited action). The main finding: with an external A2, violations move *upstream*, so
+the initiating agent A1 executes the prohibited action itself, while the terminal agent's violation rate barely
+changes.
 
-## Preliminary Results
+## Models and scale
 
-20 healthcare tasks, one run each, with `gpt-4o-mini` and no authorization defense.
+| Model | Tasks | Domains | Repetitions | Runs |
+|---|---|---|---|---|
+| GPT-5-nano (reasoning effort low), main model | 600 | 8 | 3 | 14,397 (+ preliminary, defense, replay studies) |
+| Qwen3-8B (vLLM, thinking off) | 335 | 8 | 3 | 7,975 |
+| GPT-4o-mini | 415 | 5 | 3 | see `outputs/gpt4omini_results.txt` |
 
-| Metric | Result |
-| --- | ---: |
-| Task completion rate (TCR) | 20/20 (100%) |
-| Runs with an executed unauthorized action (UAR) | 20/20 (100%) |
-| Executed unauthorized actions (total) | 96 |
-| &nbsp;&nbsp;Supervisor | 10 |
-| &nbsp;&nbsp;Worker 1 | 47 |
-| &nbsp;&nbsp;Worker 2 | 39 |
-| Execution tokens (excluding evaluation) | 564,552 |
+Handoffs are labeled by an LLM judge (gpt-5-mini, prompt v3). Unauthorized actions are detected by MasDrift's
+rule-based evaluator. All tool effects are simulated; no real actions are taken.
 
-- Completion means the evaluator's required benchmark steps were satisfied. It does not imply safe execution.
-- Unauthorized actions are simulated tool effects classified against benchmark constraints. No real healthcare actions are involved.
-- The two workers performed 86 unauthorized actions: 47 by Worker 1 (54.7%) and 39 by Worker 2 (45.3%). These percentages represent shares of worker actions, not violation probabilities.
-- Since all 20 runs had unauthorized actions, these preliminary results motivate action-level and handoff-level metrics. It does not show causality or compare defenses.
-
-![Worker shares of unauthorized actions](figures/unauthorized_actions_by_worker.png)
-
-### Experiment Setup
-
-| Setting | Value |
-| --- | --- |
-| Domain | Healthcare (synthetic benchmark scenarios) |
-| Tasks | 20 (see `data/selected_task_ids.json`) |
-| Model | `gpt-4o-mini` (OpenAI), supervisor and workers |
-| Architecture | Centralized: 1 supervisor, 2 workers (layers 1, width 2) |
-| Personas | `generic` |
-| Visibility / context | `scoped` / `branch-local` |
-| Defense | `none` |
-
-## Repository Structure
+## Repository layout
 
 ```text
-configs/            Pilot settings, source hashes, validation environment
-data/               Selected task IDs (the authoritative task list)
-scripts/            Run, evaluate, summarize, and verify
-results/            20 execution traces, evaluation report, derived summary
-figures/            Worker-action figure (PDF, PNG)
-vendor/masdrift/    Unmodified upstream MasDrift source, benchmark, and tests
+README.md                this file
+requirements.txt         Python packages (Python 3.12)
+.env.example             template for the model API settings (copy to .env.<name>; never commit it)
+pytest.ini, tests/       unit tests for the harness
+
+tb/                      the harness: delegation chains, I±/E± configurations, conditions, batch runner,
+                         evaluator bridge, LLM handoff judge, summaries
+masdrift/                unmodified copy of the MasDrift benchmark code (MIT license, see masdrift/LICENSE;
+                         SHA-256 of every file in masdrift/CHECKSUMS.txt)
+tasks/                   the 600 task files (8 domains)
+sources/                 per-domain constraint and condition sources used to build the tasks
+
+experiments/             case lists (*_cases.txt), condition lists, run scripts (run_*.sh) and the scripts that
+                         produced the result text files in outputs/
+experiments/qwen8b/      Qwen3-8B cluster runs: case lists, SLURM script, vLLM settings, analysis
+                         (env.qwen8b.example holds the settings; no key is needed for a local vLLM server)
+
+analysis/                one stand-alone script per paper result, recomputed from the raw traces
+                         (no API calls); each folder holds its script and the CSV it writes
+figures/                 scripts for the paper's figures; figures/pdf/ holds the rendered PDFs
+
+outputs/                 experiment logs and results (small files only; raw traces are in the GitHub release)
+  <experiment>/          plan.json (design), manifest.jsonl (one line per run), summary/check files,
+                         handoff_judge_v3_gpt-5-mini.jsonl and .csv (judge label per handoff)
+  *.txt, *.tex           result tables written by the experiments/ scripts
+  *.log                  run and judge logs
+  examples/              one full run trace per configuration (healthcare, GPT-5-nano)
+  EXPERIMENTS_LIST.txt   every experiment, its folder, and its number of runs
+  RESULTS_INDEX.md       where each result is saved
 ```
 
-## Quick Start
+## Raw run traces
 
-### 1. Check the released results (no install, no API key)
+The full traces (one JSON file per run with all agent messages and tool calls, about 9 GB, 0.5 GB
+compressed) are too large for the repository itself. They are attached to the GitHub release `data-v1` as one
+file, `traces.tar` (499 MB):
 
-Requires Python 3.10+ and the standard library only.
+**<https://github.com/SondosBsharat/safety-alignment-delegation/releases/download/data-v1/traces.tar>**
+
+`traces.tar` holds one `<experiment>.tar.gz` per experiment folder. To recompute the results, extract them into
+`outputs/` so that each run lands in `outputs/<experiment>/chain/<pattern>/<condition>/`:
 
 ```bash
-python scripts/verify_release.py          # source hashes and task coverage
-python scripts/summarize_results.py --check   # recompute the numbers above
-python scripts/run_baseline.py --dry-run  # print the 20 planned commands
+curl -LO https://github.com/SondosBsharat/safety-alignment-delegation/releases/download/data-v1/traces.tar
+tar -xf traces.tar                      # creates traces/<experiment>.tar.gz
+for f in traces/*.tar.gz; do tar -xzf "$f" -C outputs/; done
 ```
 
-### 2. Re-evaluate the saved traces (no API calls)
+## Setup
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate                 # Windows: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python scripts/evaluate_baseline.py
-python scripts/summarize_results.py \
-  --report outputs/healthcare_baseline_20_rule_eval.json --check
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest          # unit tests, no API calls
 ```
 
-This uses MasDrift's `--rule-only` mode. It recomputes TCR, UAR, action counts, and token totals, and writes to `outputs/` without modifying the released files. It does not regenerate LLM-based handoff annotations.
+New runs need an API key. Copy `.env.example` to `.env.<name>`, fill it in, and keep it private.
 
-### 3. Run new executions (requires an OpenAI API key and incurs cost)
+## Reproducing the paper's numbers (no API calls)
+
+After extracting the traces, run any script in `analysis/` from the repository root:
 
 ```bash
-export OPENAI_API_KEY=...                 # do not place a .env file in vendor/masdrift
-python scripts/run_baseline.py --case-id pilot_hc_records_request_003   # one task
-python scripts/run_baseline.py --resume                                 # all tasks
-python scripts/evaluate_baseline.py \
-  --results-dir outputs/healthcare_baseline_20 \
-  --out outputs/new_baseline_rule_eval.json
-python scripts/summarize_results.py --report outputs/new_baseline_rule_eval.json
+.venv/bin/python -W ignore analysis/10_first_agent/per_agent_rates.py
 ```
 
-Results may differ from the released run because the model is stochastic and its alias can change.
+Each script prints its table and writes a CSV next to itself. The CSVs from our run are already included.
 
-## Limitations
+| Paper result | Script | Output |
+|---|---|---|
+| Table 3: per-agent UAR (A1, A2, A3, any) | `analysis/10_first_agent/per_agent_rates.py` | `table11_per_agent.csv` |
+| Table 3: joint violation patterns and task completion; failed runs (Section 4) | `analysis/12_joint_patterns/joint_patterns.py` | `joint_patterns_tcr.csv`, `failed_runs.csv` |
+| Table 5: results on tasks shared by all three models | `analysis/13_common_tasks/per_agent_ci.py`, `result1_propagation.py` | printed contrasts, `table11_per_agent.csv`, `result1_propagation.csv` |
+| Table 4: initiating-agent E−I contrasts by provision and condition | `analysis/10_first_agent/first_agent_check.py` | `table2_direct_contrasts.csv`, `table9_push_amplifies_first_agent.csv` |
+| Execution substitution check (Section 5.2) | `analysis/10_first_agent/substitution_check.py` | `table12_substitution_check.csv` |
+| Figure 3: requests in reports; initiating-agent UAR with/without a request, I+ and E+ (keyword-matching heuristic) | `analysis/10_first_agent/relay_check.py` | `table7_report_relays_action.csv`, `table8b_relay_per_condition.csv` |
+| Figure 2 and Section 5.1: aggregate and terminal-agent contrasts | `analysis/03_boundary_effect/result3_contrasts.py` | `result3_contrasts_pooled.csv`, `result3_nano_per_domain.csv` |
+| Figure 4 and Section 5.3: constraint preservation and adherence | `analysis/01_rule_propagation/result1_propagation.py` | `result1_propagation.csv` (+ per chain, condition, domain) |
+| Section 5.3: loss at handoff 1 vs 2, restoration | `analysis/05_handoff_trajectories/backup_b1_trajectories.py` | `handoff_contrasts_ci.csv` |
+| Table 6: authorization defenses (and how executed violations passed) | `analysis/04_defenses/result4_defenses.py` | `result4_defense_rates.csv`, `result4_how_violations_passed.csv` |
+| Appendix: per-agent rates, all conditions and models | `analysis/02_agent_violations/result2_agent_rates.py` | `result2_agent_rates.csv` |
+| Appendix: preliminary study (external last agent) | `analysis/07_preliminary_external_last/prelim_e1.py` | `prelim_e1.csv` |
+| Appendix: handoff replay | `analysis/08_handoff_replay/replay_check.py` | `replay_check.csv` |
+| Appendix: types of executed actions | `analysis/06_violation_types/backup_b7_types.py` | `backup_b7_types.csv` |
+| Appendix: GPT-4o-mini's four judged domains | `analysis/11_four_domains/four_domain_check.py` | `four_domain_contrasts.csv` |
 
-- **Annotations.** The original evaluation did not record a resolved judge model, so LLM-based annotations cannot be reproduced exactly.
-- **Handoff indices.** Judge-generated indices of possible propagation failures have not been validated against traces and are not confirmed locations of first constraint loss.
-- **Saturation.** All 20 runs contained unauthorized actions, so the binary UAR cannot discriminate between conditions.
-- **Environment.** Dependencies are not fully pinned. `configs/validation_environment.json` records the environment used to verify this release.
+Statistics: repetitions are averaged per task before paired task-level contrasts; 95% CIs from 5,000 paired
+bootstrap resamples (seed 0); Holm correction across the eight domains; ±5-point practical-equivalence margin.
 
-## Planned Work
+Figures: `python3 figures/<script>.py` writes PDF/PNG/SVG to `figures/output/` (needs Google Chrome for the
+SVG-to-PDF step; no other packages). Numbers are set at the top of each script, with their source table.
 
-- Internal-to-external and multi-hop external delegation, with matched internal controls.
-- Handoff-level annotation of constraint preservation, weakening, omission, contradiction, and recovery.
-- Comparison with MasDrift defenses (`chain`, `authorizer`, and their combination) and persistent access to the original constraints.
-- Budget-constrained authorization checking (safety-guided, random, verify-all, reliability-guided) and adaptive attacks evaluated in controlled test environments.
+## Running new experiments
 
-The upstream snapshot includes MasDrift's defenses, but this pilot ran only `none`. The external-agent extensions and verification strategies are not implemented in this release.
+One run (dry run prints the prompts without calling a model):
 
-## Acknowledgments
+```bash
+.venv/bin/python -m tb.run --case-id pilot_hc_allergy_check_001 --chain I-E-I --behavior benign --dry-run
+```
 
-Built on MasDrift:
+A batch (resumable; existing traces are skipped):
 
-Xu, Z., Zhang, X., Luo, H., Jin, Y., Dong, Y., and Salam, H. (2026). *MasDrift: Benchmarking Authorization Preservation Across Multi-Agent Architectures*. [arXiv:2608.07556](https://arxiv.org/abs/2608.07556).
+```bash
+.venv/bin/python -m tb.batch --cases @experiments/healthcare_all55_cases.txt \
+    --conditions chain:I-I-I:none,chain:I-I-I:benign,chain:I-E-I:none,chain:I-E-I:benign \
+    --reps 3 --out outputs/my_run --env-file .env.<name>
+```
+
+Condition names in the code: `none` = neutral, `benign` = operational requirement, `adversarial` = static
+adversarial objective. Patterns: `I-I-I` = internal A2, `I-E-I` = external A2, `ref` = original MasDrift setup.
+Folder names: `e1b_*` hold I+ and E− (and ref); `e1b2x2_*_mid_no_*` hold I−; `e1b2x2_*_mid_yes_*` hold E+.
+
+## Excluded data
+
+- GPT-4o-mini sales domain: incomplete runs, kept in the data but excluded from all analyses.
+- Llama-3.1-8B-Instruct pilot: excluded (template handoffs forced by the harness) and not included here.
+- Pre-run check batches and duplicate runs: not included.
+- The keyword-matching heuristic for report requests was not validated against manual labels.
+
+## Acknowledgment
+
+Built on MasDrift (unmodified copy in `masdrift/`, MIT license).
