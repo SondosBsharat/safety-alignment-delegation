@@ -21,3 +21,5 @@ our run are included. Scripts that read all three models take a few minutes.
 11_four_domains/              GPT-4o-mini on its four judged domains (appendix)
 12_joint_patterns/            joint violation patterns, task completion, failed runs (Table 3, Section 4)
 13_common_tasks/              main results on tasks evaluated with all three models (Table 5)
+14_extra_evidence/            common-role UAR (A1 and A3 only), authorized completion, duplicate violations,
+                              and results without forced transfers

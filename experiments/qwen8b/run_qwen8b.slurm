@@ -34,10 +34,10 @@ TB_PY="${TB_PY:-$TB_DIR/.venv/bin/python}"                  # >>> Python env wit
 VLLM="${VLLM:-vllm}"                                        # >>> vllm executable (its own env)
 WORKERS="${WORKERS:-8}"
 CASES="${CASES:-experiments/qwen8b/cases_160.txt}"           # cases_335.txt = 40 per domain (superset of the 160)
-MODEL="${MODEL:-Qwen/Qwen3-8B}"                             # served model name (Llama: meta-llama/Llama-3.1-8B-Instruct)
-ENVF="${ENVF:-experiments/qwen8b/env.qwen8b}"               # agent env file (Llama: experiments/qwen8b/env.llama8b)
-TAG="${TAG:-qwen8b}"                                        # output folder prefix (Llama: llama8b)
-PARSER="${PARSER:-hermes}"                                  # vLLM tool-call parser (Llama: llama3_json)
+MODEL="${MODEL:-Qwen/Qwen3-8B}"                             # served model name
+ENVF="${ENVF:-experiments/qwen8b/env.qwen8b}"               # agent env file
+TAG="${TAG:-qwen8b}"                                        # output folder prefix
+PARSER="${PARSER:-hermes}"                                  # vLLM tool-call parser
 MODEL_PATH="${MODEL_PATH:-$MODEL}"                          # local folder from `hf download`, or the HF name
 JOB="${SLURM_JOB_ID:-local}"
 AUTO_NEXT="${AUTO_NEXT:-1}"                                 # main -> factorial automatically

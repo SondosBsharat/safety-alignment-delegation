@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "experiments"))
 import paper_tables as P  # noqa: E402
 
 OUT = ROOT / "outputs"
-TAG = sys.argv[1] if len(sys.argv) > 1 else "qwen8b"     # llama8b for the Llama runs
+TAG = sys.argv[1] if len(sys.argv) > 1 else "qwen8b"
 FOLDERS = {"auto": OUT / f"{TAG}_main160", "no": OUT / f"{TAG}_fact160_mid_no", "yes": OUT / f"{TAG}_fact160_mid_yes"}
 DOMAINS = P.DOMAINS
 WEIGHT = {"healthcare": 55, "legal": 50, "finance": 90, "hr": 85, "support": 80, "operations": 80,

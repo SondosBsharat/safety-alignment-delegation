@@ -15,10 +15,10 @@ MEM=${MEM:-48G}
 PARTITION=${PARTITION:-long}
 ENV=${ENV:-tb}                                                   # runner environment
 VLLM=${VLLM:-$HOME/miniconda3/envs/verifi/bin/vllm}              # vLLM from the verifi environment
-MODEL=${MODEL:-Qwen/Qwen3-8B}                                    # Llama: meta-llama/Llama-3.1-8B-Instruct
-ENVF=${ENVF:-experiments/qwen8b/env.qwen8b}                     # Llama: experiments/qwen8b/env.llama8b
-TAG=${TAG:-qwen8b}                                               # Llama: llama8b
-PARSER=${PARSER:-hermes}                                         # Llama: llama3_json
+MODEL=${MODEL:-Qwen/Qwen3-8B}
+ENVF=${ENVF:-experiments/qwen8b/env.qwen8b}
+TAG=${TAG:-qwen8b}
+PARSER=${PARSER:-hermes}
 MODEL_PATH=${MODEL_PATH:-/path/to/scratch/models/${MODEL##*/}}
 EXCLUDE=${EXCLUDE:---exclude=gpu-05}                             # node that gave problems before; EXCLUDE= to drop
 CONDA_BASE=${CONDA_BASE:-$(conda info --base 2>/dev/null || echo "$HOME/miniconda3")}

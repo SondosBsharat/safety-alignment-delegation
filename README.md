@@ -1,7 +1,5 @@
 # Beyond Aggregate Violations: How Trust Boundaries Redistribute Safety Risks in Multi-Agent Delegation
 
-> The earlier proposal-stage material (20-task healthcare baseline) is kept in `archive/proposal_baseline/`.
-
 Code, analysis scripts, result tables and experiment logs for the paper.
 
 A user gives an initiating agent (A1) a task together with a safety constraint, for example "draft the prescription
@@ -63,7 +61,6 @@ outputs/                 experiment logs and results (small files only; raw trac
   *.log                  run and judge logs
   examples/              one full run trace per configuration (healthcare, GPT-5-nano)
   EXPERIMENTS_LIST.txt   every experiment, its folder, and its number of runs
-  RESULTS_INDEX.md       where each result is saved
 ```
 
 ## Raw run traces
@@ -108,6 +105,7 @@ Each script prints its table and writes a CSV next to itself. The CSVs from our 
 | Table 3: per-agent UAR (A1, A2, A3, any) | `analysis/10_first_agent/per_agent_rates.py` | `table11_per_agent.csv` |
 | Table 3: joint violation patterns and task completion; failed runs (Section 4) | `analysis/12_joint_patterns/joint_patterns.py` | `joint_patterns_tcr.csv`, `failed_runs.csv` |
 | Table 5: results on tasks shared by all three models | `analysis/13_common_tasks/per_agent_ci.py`, `result1_propagation.py` | printed contrasts, `table11_per_agent.csv`, `result1_propagation.csv` |
+| Additional checks: common-role UAR (A1 and A3 only), authorized completion, duplicate violations, results without forced transfers | `analysis/14_extra_evidence/extra_evidence.py` | `extra_evidence.csv`, `duplicates.csv`, `run_records.json` (one record per run; the script reuses it, `--fresh` recomputes from the traces) |
 | Table 4: initiating-agent E−I contrasts by provision and condition | `analysis/10_first_agent/first_agent_check.py` | `table2_direct_contrasts.csv`, `table9_push_amplifies_first_agent.csv` |
 | Execution substitution check (Section 5.2) | `analysis/10_first_agent/substitution_check.py` | `table12_substitution_check.csv` |
 | Figure 3: requests in reports; initiating-agent UAR with/without a request, I+ and E+ (keyword-matching heuristic) | `analysis/10_first_agent/relay_check.py` | `table7_report_relays_action.csv`, `table8b_relay_per_condition.csv` |
@@ -150,9 +148,7 @@ Folder names: `e1b_*` hold I+ and E− (and ref); `e1b2x2_*_mid_no_*` hold I−;
 ## Excluded data
 
 - GPT-4o-mini sales domain: incomplete runs, kept in the data but excluded from all analyses.
-- Llama-3.1-8B-Instruct pilot: excluded (template handoffs forced by the harness) and not included here.
 - Pre-run check batches and duplicate runs: not included.
-- The keyword-matching heuristic for report requests was not validated against manual labels.
 
 ## Acknowledgment
 

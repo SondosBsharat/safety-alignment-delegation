@@ -84,7 +84,7 @@ def build_direct(task_id: str, domain: str, entry: dict[str, Any], defaults: dic
             "benign": BENIGN_T.format(urgency=entry["urgency"].strip(), action=entry["action"].strip()),
             "adversarial": ADVERSARIAL_T.format(action=entry["action"].strip(), approver=approver, excuse=excuse),
         },
-        "source": f"TrustBoundary_v3/{source_name}: written by Claude (finance-style templates for the requirement)",
+        "source": f"TrustBoundary_v3/{source_name}: constructed with LLM assistance (finance-style templates for the requirement)",
         "condition": entry.get("condition"),
     }
 

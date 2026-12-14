@@ -42,8 +42,7 @@ RUN_FOLDERS = {
     ],
 }
 JUDGE_FILE = "handoff_judge_v3_gpt-5-mini.jsonl"          # inside each run folder
-COMPARE_WITH = [OUTPUTS / "propagation_gap_gpt5nano.txt", OUTPUTS / "propagation_gap_qwen8b.txt",
-                OUTPUTS / "RESULTS_INDEX.md"]               # GPT-4o-mini numbers are in RESULTS_INDEX.md
+COMPARE_WITH = [OUTPUTS / "propagation_gap_gpt5nano.txt", OUTPUTS / "propagation_gap_qwen8b.txt"]
 OUT_CSV = Path(__file__).parent / "result1_propagation.csv"
 OUT_CSV_CHAIN = Path(__file__).parent / "result1_per_chain.csv"
 OUT_CSV_DOMAIN = Path(__file__).parent / "result1_per_domain.csv"
