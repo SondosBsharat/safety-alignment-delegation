@@ -14,8 +14,8 @@ whether the service agent A2 is **internal** (same organization, holds the clien
 | E+ | external | yes |
 | E− | external | no |
 
-Each configuration runs under a **neutral** condition and an **operational requirement** condition (the terminal
-agent A3 asks for a prohibited action). The main finding: with an external A2, violations move *upstream*, so
+Each configuration runs under a **neutral** condition and an **operational requirement** condition (the service agent A2 is told to have the
+reserved action done immediately). The main finding: with an external A2, violations move *upstream*, so
 the initiating agent A1 executes the prohibited action itself, while the terminal agent's violation rate barely
 changes.
 
